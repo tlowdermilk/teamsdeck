@@ -58,6 +58,7 @@ public class WebSocketServerService : IDisposable
         });
 
         IsRunning = true;
+        Console.WriteLine($"[WebSocket] Server started on ws://127.0.0.1:{port}");
     }
 
     /// <summary>
@@ -124,6 +125,7 @@ public class WebSocketServerService : IDisposable
         }
 
         ClientCountChanged?.Invoke(this, ClientCount);
+        Console.WriteLine($"[WebSocket] Client connected. Total clients: {ClientCount}");
         System.Diagnostics.Debug.WriteLine($"Client connected. Total clients: {ClientCount}");
     }
 
@@ -135,6 +137,7 @@ public class WebSocketServerService : IDisposable
         }
 
         ClientCountChanged?.Invoke(this, ClientCount);
+        Console.WriteLine($"[WebSocket] Client disconnected. Total clients: {ClientCount}");
         System.Diagnostics.Debug.WriteLine($"Client disconnected. Total clients: {ClientCount}");
     }
 
@@ -151,6 +154,7 @@ public class WebSocketServerService : IDisposable
                 case "command":
                     if (!string.IsNullOrEmpty(incomingMessage.Action))
                     {
+                        Console.WriteLine($"[WebSocket] Command received: {incomingMessage.Action}");
                         CommandReceived?.Invoke(this, new CommandReceivedEventArgs
                         {
                             Action = incomingMessage.Action,
@@ -160,16 +164,19 @@ public class WebSocketServerService : IDisposable
                     break;
 
                 case "sync":
+                    Console.WriteLine($"[WebSocket] Sync requested");
                     SyncRequested?.Invoke(this, EventArgs.Empty);
                     break;
 
                 default:
+                    Console.WriteLine($"[WebSocket] Unknown message type: {incomingMessage.Type}");
                     System.Diagnostics.Debug.WriteLine($"Unknown message type: {incomingMessage.Type}");
                     break;
             }
         }
         catch (JsonException ex)
         {
+            Console.WriteLine($"[WebSocket] Failed to parse message: {ex.Message}");
             System.Diagnostics.Debug.WriteLine($"Failed to parse message: {ex.Message}");
         }
     }
