@@ -157,13 +157,17 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         try
         {
+            Console.WriteLine($"[Bridge] Starting TeamsDeck Bridge...");
+            Console.WriteLine($"[Bridge] Teams Version: {_settings.TeamsVersion}");
             _webSocketServer.Start(_settings.WebSocketPort);
             IsServerRunning = true;
             _teamsCheckTimer.Start();
             CheckTeamsStatus();
+            Console.WriteLine($"[Bridge] Bridge started successfully");
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"[Bridge] Failed to start: {ex.Message}");
             MessageBox.Show($"Failed to start WebSocket server: {ex.Message}", "Error",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
@@ -235,6 +239,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         // If Teams status changed, broadcast the update
         if (wasRunning != IsTeamsRunning || wasInMeeting != IsInMeeting)
         {
+            Console.WriteLine($"[Teams] Status changed - Running: {IsTeamsRunning}, In Meeting: {IsInMeeting}");
+
             // Reset toggle states when leaving a meeting
             if (wasInMeeting && !IsInMeeting)
             {
@@ -257,7 +263,10 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private async Task HandleCommandAsync(string action, string? reaction)
     {
         if (!IsTeamsRunning)
+        {
+            Console.WriteLine($"[Command] Ignoring {action} - Teams not running");
             return;
+        }
 
         bool success = false;
 
@@ -268,6 +277,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
                 if (success)
                 {
                     _teamsState.Muted = !_teamsState.Muted;
+                    Console.WriteLine($"[Command] Toggle Mute - Now {(_teamsState.Muted ? "Muted" : "Unmuted")}");
                 }
                 break;
 
@@ -276,6 +286,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
                 if (success)
                 {
                     _teamsState.CameraOff = !_teamsState.CameraOff;
+                    Console.WriteLine($"[Command] Toggle Camera - Now {(_teamsState.CameraOff ? "Off" : "On")}");
                 }
                 break;
 
@@ -284,6 +295,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
                 if (success)
                 {
                     _teamsState.HandRaised = !_teamsState.HandRaised;
+                    Console.WriteLine($"[Command] Toggle Hand - Now {(_teamsState.HandRaised ? "Raised" : "Lowered")}");
                 }
                 break;
 
@@ -291,6 +303,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
                 success = await _teamsController.ExecuteCommandAsync(TeamsCommand.LeaveMeeting);
                 if (success)
                 {
+                    Console.WriteLine($"[Command] Leave Meeting executed");
                     // Reset states after leaving
                     _teamsState.ResetToggleStates();
                 }
@@ -300,6 +313,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
                 if (!string.IsNullOrEmpty(reaction))
                 {
                     success = await _uiAutomationService.SendReactionAsync(reaction);
+                    Console.WriteLine($"[Command] Reaction {reaction} - {(success ? "Success" : "Failed")}");
                 }
                 break;
         }
@@ -333,6 +347,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void BroadcastState()
     {
+        Console.WriteLine($"[State] Broadcasting - Teams Running: {_teamsState.TeamsRunning}, In Meeting: {_teamsState.InMeeting}, Muted: {_teamsState.Muted}, Camera Off: {_teamsState.CameraOff}");
         _webSocketServer.BroadcastState(_teamsState);
     }
 
