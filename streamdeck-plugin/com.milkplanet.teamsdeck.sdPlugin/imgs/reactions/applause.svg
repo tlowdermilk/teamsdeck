@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+  <rect width="144" height="144" rx="12" fill="#1a1a1a"/>
+  <!-- Clapping hands icon -->
+  <g fill="#FF9800">
+    <!-- Left hand -->
+    <ellipse cx="55" cy="75" rx="18" ry="25" transform="rotate(-15 55 75)"/>
+    <rect x="35" y="45" width="8" height="25" rx="4" transform="rotate(-15 39 57)"/>
+    <rect x="45" y="40" width="8" height="28" rx="4" transform="rotate(-15 49 54)"/>
+    <rect x="55" y="38" width="8" height="30" rx="4" transform="rotate(-15 59 53)"/>
+    <rect x="65" y="42" width="8" height="26" rx="4" transform="rotate(-15 69 55)"/>
+    <!-- Right hand -->
+    <ellipse cx="89" cy="75" rx="18" ry="25" transform="rotate(15 89 75)"/>
+    <rect x="71" y="42" width="8" height="26" rx="4" transform="rotate(15 75 55)"/>
+    <rect x="81" y="38" width="8" height="30" rx="4" transform="rotate(15 85 53)"/>
+    <rect x="91" y="40" width="8" height="28" rx="4" transform="rotate(15 95 54)"/>
+    <rect x="101" y="45" width="8" height="25" rx="4" transform="rotate(15 105 57)"/>
+  </g>
+  <!-- Sparkles -->
+  <g fill="#FFD700">
+    <circle cx="72" cy="25" r="4"/>
+    <circle cx="45" cy="35" r="3"/>
+    <circle cx="99" cy="35" r="3"/>
+  </g>
+</svg>

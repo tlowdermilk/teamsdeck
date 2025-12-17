@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+  <rect width="144" height="144" rx="12" fill="#1a1a1a"/>
+  <!-- Surprised face -->
+  <circle cx="72" cy="72" r="50" fill="#FFEB3B"/>
+  <!-- Wide eyes -->
+  <ellipse cx="52" cy="60" rx="12" ry="14" fill="white"/>
+  <ellipse cx="92" cy="60" rx="12" ry="14" fill="white"/>
+  <circle cx="52" cy="60" r="6" fill="#333"/>
+  <circle cx="92" cy="60" r="6" fill="#333"/>
+  <!-- Raised eyebrows -->
+  <path d="M38 42 Q52 35 66 42" stroke="#333" stroke-width="3" fill="none"/>
+  <path d="M78 42 Q92 35 106 42" stroke="#333" stroke-width="3" fill="none"/>
+  <!-- Open mouth (O shape) -->
+  <ellipse cx="72" cy="95" rx="15" ry="18" fill="#333"/>
+</svg>

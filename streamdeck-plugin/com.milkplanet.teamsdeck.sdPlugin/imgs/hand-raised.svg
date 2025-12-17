@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+  <rect width="144" height="144" rx="12" fill="#1a1a1a"/>
+  <!-- Raised hand icon -->
+  <g fill="#FFD700">
+    <!-- Palm -->
+    <ellipse cx="72" cy="75" rx="28" ry="35"/>
+    <!-- Fingers -->
+    <rect x="44" y="35" width="10" height="35" rx="5"/>
+    <rect x="57" y="28" width="10" height="40" rx="5"/>
+    <rect x="70" y="25" width="10" height="42" rx="5"/>
+    <rect x="83" y="30" width="10" height="38" rx="5"/>
+    <!-- Thumb -->
+    <ellipse cx="38" cy="65" rx="8" ry="18" transform="rotate(-20 38 65)"/>
+  </g>
+</svg>

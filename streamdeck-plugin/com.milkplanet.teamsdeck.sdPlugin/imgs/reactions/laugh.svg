@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+  <rect width="144" height="144" rx="12" fill="#1a1a1a"/>
+  <!-- Laughing face -->
+  <circle cx="72" cy="72" r="50" fill="#FFEB3B"/>
+  <!-- Eyes (closed/squinting from laughing) -->
+  <path d="M45 60 Q55 50 65 60" stroke="#333" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M79 60 Q89 50 99 60" stroke="#333" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- Big smile/laugh -->
+  <path d="M45 80 Q72 110 99 80" stroke="#333" stroke-width="4" fill="#FF9800"/>
+  <!-- Tear of joy -->
+  <ellipse cx="105" cy="65" rx="5" ry="8" fill="#03A9F4"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+  <rect width="144" height="144" rx="12" fill="#1a1a1a"/>
+  <!-- Phone hangup icon -->
+  <g fill="#F44336">
+    <!-- Phone base rotated to show hangup -->
+    <path d="M24 72 Q24 52 72 52 Q120 52 120 72 L120 82 Q120 92 110 92 L100 92 Q90 92 90 82 L90 72 Q90 67 72 67 Q54 67 54 72 L54 82 Q54 92 44 92 L34 92 Q24 92 24 82 Z"/>
+  </g>
+</svg>

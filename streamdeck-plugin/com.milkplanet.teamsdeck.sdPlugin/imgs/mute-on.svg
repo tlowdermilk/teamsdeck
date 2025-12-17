@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+  <rect width="144" height="144" rx="12" fill="#1a1a1a"/>
+  <!-- Microphone icon (muted) -->
+  <rect x="54" y="30" width="36" height="60" rx="18" fill="#F44336"/>
+  <rect x="48" y="70" width="48" height="4" rx="2" fill="#F44336"/>
+  <path d="M48 74 Q48 95 72 95 Q96 95 96 74" stroke="#F44336" stroke-width="4" fill="none"/>
+  <line x1="72" y1="95" x2="72" y2="114" stroke="#F44336" stroke-width="4"/>
+  <line x1="56" y1="114" x2="88" y2="114" stroke="#F44336" stroke-width="4" stroke-linecap="round"/>
+  <!-- Strike through -->
+  <line x1="30" y1="30" x2="114" y2="114" stroke="#F44336" stroke-width="6" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+  <rect width="144" height="144" rx="12" fill="#1a1a1a"/>
+  <!-- Camera icon (off) -->
+  <rect x="24" y="44" width="72" height="56" rx="8" fill="#F44336"/>
+  <polygon points="96,54 120,40 120,104 96,90" fill="#F44336"/>
+  <circle cx="60" cy="72" r="16" fill="#1a1a1a"/>
+  <circle cx="60" cy="72" r="8" fill="#F44336"/>
+  <!-- Strike through -->
+  <line x1="30" y1="30" x2="114" y2="114" stroke="#F44336" stroke-width="6" stroke-linecap="round"/>
+</svg>

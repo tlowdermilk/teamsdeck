@@ -1,0 +1,109 @@
+# .NET / C# Build Outputs
+bin/
+obj/
+*.exe
+*.dll
+*.pdb
+*.cache
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pch
+*.vspscc
+*.vssscc
+.builds
+*.dotCover
+*.ncrunch*
+_Cask
+_pvt_extensions
+*.userprefs
+*.DotSettings.user
+
+# .NET / Visual Studio
+.vs/
+.vscode/
+*.sln.docstates
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# .NET Core
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# NuGet Packages
+*.nupkg
+*.snupkg
+**/packages/*
+!**/packages/build/
+*.nuget.props
+*.nuget.targets
+
+# Node.js / NPM
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Stream Deck Plugin Build Output
+streamdeck-plugin/com.milkplanet.teamsdeck.sdPlugin/bin/
+
+# TypeScript
+*.tsbuildinfo
+dist/
+build/
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Windows
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Logs and Temporary Files
+*.log
+*.tmp
+*.temp
+*.bak
+*.old
+
+# User-specific files
+*.rsuser
+*.userosscache
+*.sln.docstates
+
+# Application Settings (if contains sensitive data)
+# Uncomment if you want to exclude user settings
+# **/appsettings.Development.json
+# **/settings.json

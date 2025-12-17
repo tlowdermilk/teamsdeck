@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+  <rect width="144" height="144" rx="12" fill="#1a1a1a"/>
+  <!-- Thumbs up icon -->
+  <g fill="#2196F3">
+    <!-- Thumb -->
+    <path d="M65 95 L65 55 Q65 45 75 40 L85 25 Q90 20 95 25 Q100 35 95 45 L90 55 L110 55 Q120 55 120 65 Q120 70 118 75 Q122 80 120 85 Q122 90 118 95 Q120 100 115 105 L75 105 Q65 105 65 95 Z"/>
+    <!-- Hand base -->
+    <rect x="35" y="60" width="25" height="50" rx="5"/>
+  </g>
+</svg>

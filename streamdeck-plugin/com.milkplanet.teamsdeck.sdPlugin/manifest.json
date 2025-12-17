@@ -1,0 +1,111 @@
+{
+  "Name": "TeamsDeck",
+  "Version": "1.0.0",
+  "Author": "MilkPlanet",
+  "Description": "Control Microsoft Teams from your Stream Deck",
+  "Icon": "imgs/plugin-icon",
+  "Category": "TeamsDeck",
+  "CategoryIcon": "imgs/plugin-icon",
+  "UUID": "com.milkplanet.teamsdeck",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.5"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "20",
+    "Debug": "enabled"
+  },
+  "CodePath": "bin/plugin.js",
+  "Actions": [
+    {
+      "UUID": "com.milkplanet.teamsdeck.toggle-mute",
+      "Name": "Toggle Mute",
+      "Tooltip": "Toggle microphone mute in Microsoft Teams",
+      "Icon": "imgs/mute-off",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/mute-off",
+          "TitleAlignment": "bottom",
+          "Name": "Unmuted"
+        },
+        {
+          "Image": "imgs/mute-on",
+          "TitleAlignment": "bottom",
+          "Name": "Muted"
+        }
+      ]
+    },
+    {
+      "UUID": "com.milkplanet.teamsdeck.toggle-camera",
+      "Name": "Toggle Camera",
+      "Tooltip": "Toggle camera on/off in Microsoft Teams",
+      "Icon": "imgs/camera-on",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/camera-on",
+          "TitleAlignment": "bottom",
+          "Name": "Camera On"
+        },
+        {
+          "Image": "imgs/camera-off",
+          "TitleAlignment": "bottom",
+          "Name": "Camera Off"
+        }
+      ]
+    },
+    {
+      "UUID": "com.milkplanet.teamsdeck.toggle-hand",
+      "Name": "Raise/Lower Hand",
+      "Tooltip": "Raise or lower hand in Microsoft Teams",
+      "Icon": "imgs/hand-lowered",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/hand-lowered",
+          "TitleAlignment": "bottom",
+          "Name": "Hand Down"
+        },
+        {
+          "Image": "imgs/hand-raised",
+          "TitleAlignment": "bottom",
+          "Name": "Hand Raised"
+        }
+      ]
+    },
+    {
+      "UUID": "com.milkplanet.teamsdeck.leave-meeting",
+      "Name": "Leave Meeting",
+      "Tooltip": "Leave the current Microsoft Teams meeting",
+      "Icon": "imgs/leave",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/leave",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "UUID": "com.milkplanet.teamsdeck.reaction",
+      "Name": "Reaction",
+      "Tooltip": "Send a reaction in Microsoft Teams",
+      "Icon": "imgs/reactions/like",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/reactions/like",
+          "TitleAlignment": "bottom"
+        }
+      ],
+      "PropertyInspectorPath": "ui/reaction-pi.html"
+    }
+  ]
+}
