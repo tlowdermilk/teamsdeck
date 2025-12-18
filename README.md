@@ -31,9 +31,10 @@ Control Microsoft Teams from your Elgato Stream Deck! TeamsDeck is a bridge appl
 
 ### Stream Deck Plugin
 
-1. Download the `com.milkplanet.teamsdeck.streamDeckPlugin` file from the releases page
-2. Double-click the file to install it in Stream Deck
-3. The TeamsDeck actions will appear in your Stream Deck actions list
+1. Download the `com.milkplanet.teamsdeck.sdPlugin` folder from the releases page
+2. Copy the entire `com.milkplanet.teamsdeck.sdPlugin` folder to `%APPDATA%\Elgato\StreamDeck\Plugins\`
+3. Restart the Stream Deck application
+4. The TeamsDeck actions will now appear in your Stream Deck actions list as installed
 
 ## 🎮 Usage
 
@@ -51,6 +52,29 @@ Control Microsoft Teams from your Elgato Stream Deck! TeamsDeck is a bridge appl
    - **Toggle Hand** - Raise/lower hand
    - **Leave Meeting** - Exit the current meeting
    - **Reaction** - Send a reaction (configure which reaction in settings)
+
+### Configuring Auto-Start with Windows
+
+To ensure TeamsDeckBridge starts automatically when Windows boots:
+
+**Method 1: Built-in Setting (Recommended)**
+1. Right-click the TeamsDeckBridge system tray icon
+2. Select "Settings" from the context menu
+3. Check "Auto-start with Windows"
+4. Click "Save" or "OK"
+
+**Method 2: Manual Startup Folder**
+1. Press `Win + R` to open the Run dialog
+2. Type `shell:startup` and press Enter
+3. Copy `TeamsDeckBridge.exe` or create a shortcut to it in this folder
+4. The application will now start automatically with Windows
+
+**Method 3: Task Scheduler (Advanced)**
+1. Open Task Scheduler from the Start menu
+2. Click "Create Basic Task"
+3. Set the trigger to "When the computer starts"
+4. Set the action to start `TeamsDeckBridge.exe`
+5. Configure to run whether the user is logged in or not
 
 ### Using the Buttons
 

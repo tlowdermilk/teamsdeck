@@ -24,9 +24,15 @@ export class ToggleHandAction extends SingletonAction {
 
     client.onStateChange(this.stateHandler);
 
-    // Set initial state
-    const currentState = client.currentState;
-    ev.action.setState(currentState.handRaised ? 1 : 0);
+    // Set initial state only if connected, otherwise wait for first state update
+    if (client.isConnected) {
+      const currentState = client.currentState;
+      ev.action.setState(currentState.handRaised ? 1 : 0);
+      
+      // Request fresh state from bridge
+      client.requestSync();
+    }
+    // State will be set when first state message arrives via stateHandler
   }
 
   override onWillDisappear(_ev: WillDisappearEvent<object>): void {

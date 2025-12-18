@@ -24,6 +24,26 @@ public class AppSettings
     /// Whether to start the application minimized to the system tray.
     /// </summary>
     public bool StartMinimized { get; set; } = true;
+
+    /// <summary>
+    /// Last known muted state (persisted for bridge restarts).
+    /// </summary>
+    public bool LastKnownMuted { get; set; } = false;
+
+    /// <summary>
+    /// Last known camera off state (persisted for bridge restarts).
+    /// </summary>
+    public bool LastKnownCameraOff { get; set; } = false;
+
+    /// <summary>
+    /// Last known hand raised state (persisted for bridge restarts).
+    /// </summary>
+    public bool LastKnownHandRaised { get; set; } = false;
+
+    /// <summary>
+    /// Timestamp when toggle states were last saved.
+    /// </summary>
+    public DateTime? ToggleStatesLastSaved { get; set; }
 }
 
 /// <summary>

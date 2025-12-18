@@ -26,10 +26,18 @@ export class ToggleMuteAction extends SingletonAction {
 
     client.onStateChange(this.stateHandler);
 
-    // Set initial state
-    const currentState = client.currentState;
-    streamDeck.logger.info(`[ToggleMute] Initial state - connected: ${client.isConnected}, teamsRunning: ${currentState.teamsRunning}, muted: ${currentState.muted}`);
-    ev.action.setState(currentState.muted ? 1 : 0);
+    // Set initial state only if connected, otherwise wait for first state update
+    if (client.isConnected) {
+      const currentState = client.currentState;
+      streamDeck.logger.info(`[ToggleMute] Initial state - connected: ${client.isConnected}, teamsRunning: ${currentState.teamsRunning}, muted: ${currentState.muted}`);
+      ev.action.setState(currentState.muted ? 1 : 0);
+      
+      // Request fresh state from bridge
+      client.requestSync();
+    } else {
+      streamDeck.logger.info("[ToggleMute] Not yet connected, waiting for first state update");
+      // State will be set when first state message arrives via stateHandler
+    }
   }
 
   override onWillDisappear(_ev: WillDisappearEvent<object>): void {

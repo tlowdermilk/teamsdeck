@@ -79,6 +79,26 @@ public class SettingsService
     }
 
     /// <summary>
+    /// Saves only the toggle states to avoid writing all settings on every state change.
+    /// </summary>
+    public void SaveToggleStates(bool muted, bool cameraOff, bool handRaised)
+    {
+        try
+        {
+            var settings = Load();
+            settings.LastKnownMuted = muted;
+            settings.LastKnownCameraOff = cameraOff;
+            settings.LastKnownHandRaised = handRaised;
+            settings.ToggleStatesLastSaved = DateTime.UtcNow;
+            Save(settings);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Failed to save toggle states: {ex.Message}");
+        }
+    }
+
+    /// <summary>
     /// Sets or removes the auto-start registry entry.
     /// </summary>
     public void SetAutoStart(bool enabled)

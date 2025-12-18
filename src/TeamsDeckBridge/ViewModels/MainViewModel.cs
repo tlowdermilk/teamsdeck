@@ -20,6 +20,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly UIAutomationService _uiAutomationService;
     private readonly SettingsService _settingsService;
     private readonly DispatcherTimer _teamsCheckTimer;
+    private readonly DispatcherTimer _stateBroadcastTimer;
 
     private AppSettings _settings;
     private TeamsState _teamsState;
@@ -61,6 +62,13 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             Interval = TimeSpan.FromSeconds(2)
         };
         _teamsCheckTimer.Tick += OnTeamsCheckTimer;
+
+        // Set up timer to broadcast state periodically (helps with desync and provides heartbeat)
+        _stateBroadcastTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(10)
+        };
+        _stateBroadcastTimer.Tick += OnStateBroadcastTimer;
 
         // Initialize commands
         SaveSettingsCommand = new RelayCommand(SaveSettings);
@@ -178,11 +186,24 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             AddLog($"[Bridge] Teams Version: {_settings.TeamsVersion}");
             AddLog($"[Bridge] WebSocket Port: {_settings.WebSocketPort}");
             
+            // Restore last known toggle states from settings
+            _teamsState.Muted = _settings.LastKnownMuted;
+            _teamsState.CameraOff = _settings.LastKnownCameraOff;
+            _teamsState.HandRaised = _settings.LastKnownHandRaised;
+            
+            if (_settings.ToggleStatesLastSaved.HasValue)
+            {
+                var age = DateTime.UtcNow - _settings.ToggleStatesLastSaved.Value;
+                AddLog($"[Bridge] Restored toggle states from {age.TotalMinutes:F1} minutes ago");
+                AddLog($"[Bridge]   Muted: {_teamsState.Muted}, Camera Off: {_teamsState.CameraOff}, Hand Raised: {_teamsState.HandRaised}");
+            }
+            
             Console.WriteLine($"[Bridge] Starting TeamsDeck Bridge...");
             Console.WriteLine($"[Bridge] Teams Version: {_settings.TeamsVersion}");
             _webSocketServer.Start(_settings.WebSocketPort);
             IsServerRunning = true;
             _teamsCheckTimer.Start();
+            _stateBroadcastTimer.Start();
             CheckTeamsStatus();
             
             AddLog($"[Bridge] WebSocket server started on port {_settings.WebSocketPort}");
@@ -204,6 +225,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     public void Stop()
     {
         _teamsCheckTimer.Stop();
+        _stateBroadcastTimer.Stop();
         _webSocketServer.Stop();
         IsServerRunning = false;
     }
@@ -248,6 +270,16 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private void OnTeamsCheckTimer(object? sender, EventArgs e)
     {
         CheckTeamsStatus();
+    }
+
+    private void OnStateBroadcastTimer(object? sender, EventArgs e)
+    {
+        // Periodically broadcast state to all clients as a heartbeat
+        // This helps catch any desync between bridge and plugin
+        if (ConnectedClients > 0)
+        {
+            BroadcastState();
+        }
     }
 
     private void CheckTeamsStatus()
@@ -310,6 +342,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
                     _teamsState.Muted = !_teamsState.Muted;
                     AddLog($"[Bridge] Mute toggled - Now {(_teamsState.Muted ? "Muted" : "Unmuted")}");
                     Console.WriteLine($"[Command] Toggle Mute - Now {(_teamsState.Muted ? "Muted" : "Unmuted")}");
+                    // Persist toggle state
+                    _settingsService.SaveToggleStates(_teamsState.Muted, _teamsState.CameraOff, _teamsState.HandRaised);
                 }
                 else
                 {
@@ -325,6 +359,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
                     _teamsState.CameraOff = !_teamsState.CameraOff;
                     AddLog($"[Bridge] Camera toggled - Now {(_teamsState.CameraOff ? "Off" : "On")}");
                     Console.WriteLine($"[Command] Toggle Camera - Now {(_teamsState.CameraOff ? "Off" : "On")}");
+                    // Persist toggle state
+                    _settingsService.SaveToggleStates(_teamsState.Muted, _teamsState.CameraOff, _teamsState.HandRaised);
                 }
                 else
                 {
@@ -340,6 +376,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
                     _teamsState.HandRaised = !_teamsState.HandRaised;
                     AddLog($"[Bridge] Hand toggled - Now {(_teamsState.HandRaised ? "Raised" : "Lowered")}");
                     Console.WriteLine($"[Command] Toggle Hand - Now {(_teamsState.HandRaised ? "Raised" : "Lowered")}");
+                    // Persist toggle state
+                    _settingsService.SaveToggleStates(_teamsState.Muted, _teamsState.CameraOff, _teamsState.HandRaised);
                 }
                 break;
 
@@ -401,8 +439,15 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
                 AddLog($"[Stream Deck] Client disconnected - Total: {count}");
             }
 
-            // Send current state to newly connected clients
-            if (count > 0)
+            // Send current state to newly connected clients immediately
+            if (count > previousCount && count > 0)
+            {
+                AddLog($"[Bridge] Broadcasting current state to newly connected client");
+                // Check Teams status to get fresh meeting state before broadcasting
+                CheckTeamsStatus();
+                BroadcastState();
+            }
+            else if (count > 0)
             {
                 BroadcastState();
             }
