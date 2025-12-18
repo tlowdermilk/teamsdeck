@@ -10,6 +10,9 @@ public class TeamsController
 {
     private readonly TeamsDetector _teamsDetector;
     private IntPtr _previousForegroundWindow = IntPtr.Zero;
+    
+    // Action for logging
+    public Action<string>? LogAction { get; set; }
 
     #region Win32 Imports
 
@@ -27,6 +30,9 @@ public class TeamsController
 
     [DllImport("user32.dll")]
     private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
+    
+    [DllImport("user32.dll")]
+    private static extern ushort MapVirtualKey(uint uCode, uint uMapType);
 
     [DllImport("user32.dll")]
     private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
@@ -43,6 +49,8 @@ public class TeamsController
     private const uint INPUT_KEYBOARD = 1;
     private const uint KEYEVENTF_KEYUP = 0x0002;
     private const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
+    private const uint KEYEVENTF_SCANCODE = 0x0008;
+    private const uint MAPVK_VK_TO_VSC = 0;
 
     // Virtual key codes
     private const ushort VK_CONTROL = 0x11;
@@ -53,14 +61,29 @@ public class TeamsController
     private struct INPUT
     {
         public uint type;
-        public INPUTUNION u;
+        public InputUnion u;
     }
 
     [StructLayout(LayoutKind.Explicit)]
-    private struct INPUTUNION
+    private struct InputUnion
     {
         [FieldOffset(0)]
+        public MOUSEINPUT mi;
+        [FieldOffset(0)]
         public KEYBDINPUT ki;
+        [FieldOffset(0)]
+        public HARDWAREINPUT hi;
+    }
+    
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MOUSEINPUT
+    {
+        public int dx;
+        public int dy;
+        public uint mouseData;
+        public uint dwFlags;
+        public uint time;
+        public IntPtr dwExtraInfo;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -71,6 +94,14 @@ public class TeamsController
         public uint dwFlags;
         public uint time;
         public IntPtr dwExtraInfo;
+    }
+    
+    [StructLayout(LayoutKind.Sequential)]
+    private struct HARDWAREINPUT
+    {
+        public uint uMsg;
+        public ushort wParamL;
+        public ushort wParamH;
     }
 
     #endregion
@@ -85,30 +116,64 @@ public class TeamsController
     /// </summary>
     public async Task<bool> ExecuteCommandAsync(TeamsCommand command)
     {
+        Log($"Executing command: {command}");
+        
         var teamsWindow = _teamsDetector.FindTeamsWindow();
         if (teamsWindow == IntPtr.Zero)
+        {
+            Log($"ERROR: Teams window not found - is Teams running?");
             return false;
+        }
+        
+        Log($"Found Teams window: 0x{teamsWindow:X}");
 
         // Save current foreground window
         _previousForegroundWindow = GetForegroundWindow();
+        Log($"Previous foreground window: 0x{_previousForegroundWindow:X}");
 
         // Bring Teams to focus
         if (!BringWindowToFocus(teamsWindow))
+        {
+            Log($"ERROR: Failed to bring Teams to focus");
             return false;
+        }
+        
+        Log($"Teams window focused successfully");
 
-        // Small delay to ensure window is focused
-        await Task.Delay(50);
+        // Delay to ensure window is ready to receive input
+        await Task.Delay(300);
 
         // Send the hotkey
+        var (modifiers, key) = GetHotkeyForCommand(command);
+        Log($"Sending hotkey: {GetHotkeyString(modifiers, key)}");
         SendHotkey(command);
+        Log($"Hotkey sent");
 
-        // Small delay before restoring focus
-        await Task.Delay(50);
+        // Delay before restoring focus to let Teams process the input
+        await Task.Delay(300);
 
         // Restore previous focus
         RestorePreviousFocus();
+        Log($"Focus restored, command complete");
 
         return true;
+    }
+    
+    private void Log(string message)
+    {
+        var fullMessage = $"[TeamsController] {message}";
+        Console.WriteLine(fullMessage);
+        LogAction?.Invoke(fullMessage);
+    }
+    
+    private string GetHotkeyString(KeyModifiers modifiers, ushort key)
+    {
+        var parts = new List<string>();
+        if (modifiers.HasFlag(KeyModifiers.Ctrl)) parts.Add("Ctrl");
+        if (modifiers.HasFlag(KeyModifiers.Shift)) parts.Add("Shift");
+        if (modifiers.HasFlag(KeyModifiers.Alt)) parts.Add("Alt");
+        parts.Add(((char)key).ToString());
+        return string.Join("+", parts);
     }
 
     /// <summary>
@@ -196,28 +261,63 @@ public class TeamsController
 
         // Press modifiers
         if (modifiers.HasFlag(KeyModifiers.Ctrl))
+        {
             inputs.Add(CreateKeyInput(VK_CONTROL, false));
+            Log($"  Key DOWN: Ctrl (VK 0x{VK_CONTROL:X})");
+        }
         if (modifiers.HasFlag(KeyModifiers.Shift))
+        {
             inputs.Add(CreateKeyInput(VK_SHIFT, false));
+            Log($"  Key DOWN: Shift (VK 0x{VK_SHIFT:X})");
+        }
         if (modifiers.HasFlag(KeyModifiers.Alt))
+        {
             inputs.Add(CreateKeyInput(VK_MENU, false));
+            Log($"  Key DOWN: Alt (VK 0x{VK_MENU:X})");
+        }
 
         // Press key
         inputs.Add(CreateKeyInput(key, false));
+        Log($"  Key DOWN: {(char)key} (VK 0x{key:X})");
 
         // Release key
         inputs.Add(CreateKeyInput(key, true));
+        Log($"  Key UP: {(char)key} (VK 0x{key:X})");
 
         // Release modifiers (in reverse order)
         if (modifiers.HasFlag(KeyModifiers.Alt))
+        {
             inputs.Add(CreateKeyInput(VK_MENU, true));
+            Log($"  Key UP: Alt (VK 0x{VK_MENU:X})");
+        }
         if (modifiers.HasFlag(KeyModifiers.Shift))
+        {
             inputs.Add(CreateKeyInput(VK_SHIFT, true));
+            Log($"  Key UP: Shift (VK 0x{VK_SHIFT:X})");
+        }
         if (modifiers.HasFlag(KeyModifiers.Ctrl))
+        {
             inputs.Add(CreateKeyInput(VK_CONTROL, true));
+            Log($"  Key UP: Ctrl (VK 0x{VK_CONTROL:X})");
+        }
 
         var inputArray = inputs.ToArray();
-        SendInput((uint)inputArray.Length, inputArray, Marshal.SizeOf<INPUT>());
+        int structSize = Marshal.SizeOf<INPUT>();
+        Log($"  INPUT structure size: {structSize} bytes");
+        Log($"  Calling SendInput with {inputArray.Length} inputs...");
+        
+        uint result = SendInput((uint)inputArray.Length, inputArray, structSize);
+        Log($"  SendInput result: {result} events processed (expected {inputArray.Length})");
+        
+        if (result == 0)
+        {
+            int errorCode = Marshal.GetLastWin32Error();
+            Log($"  ERROR: SendInput failed! Error code: {errorCode}");
+        }
+        else if (result != inputArray.Length)
+        {
+            Log($"  WARNING: Only {result} of {inputArray.Length} events processed");
+        }
     }
 
     /// <summary>
@@ -228,12 +328,12 @@ public class TeamsController
         return new INPUT
         {
             type = INPUT_KEYBOARD,
-            u = new INPUTUNION
+            u = new InputUnion
             {
                 ki = new KEYBDINPUT
                 {
                     wVk = keyCode,
-                    wScan = 0,
+                    wScan = (ushort)MapVirtualKey(keyCode, MAPVK_VK_TO_VSC),
                     dwFlags = keyUp ? KEYEVENTF_KEYUP : 0,
                     time = 0,
                     dwExtraInfo = IntPtr.Zero

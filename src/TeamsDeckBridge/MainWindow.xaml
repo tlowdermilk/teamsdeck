@@ -17,11 +17,10 @@
         <vm:MainViewModel/>
     </Window.DataContext>
 
-    <Grid Margin="16">
+    <Grid>
         <!-- System Tray Icon -->
         <tb:TaskbarIcon x:Name="TrayIcon"
                         ToolTipText="TeamsDeck Bridge"
-                        DoubleClickCommand="{Binding}"
                         TrayMouseDoubleClick="TrayIcon_TrayMouseDoubleClick">
             <tb:TaskbarIcon.ContextMenu>
                 <ContextMenu>
@@ -32,17 +31,20 @@
             </tb:TaskbarIcon.ContextMenu>
         </tb:TaskbarIcon>
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <!-- Header -->
-                <TextBlock Text="TeamsDeck Bridge"
-                           FontSize="24"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource TextBrush}"
-                           Margin="0,0,0,8"/>
-                <TextBlock Text="Bridge between Stream Deck and Microsoft Teams"
-                           Style="{StaticResource LabelTextStyle}"
-                           Margin="0,0,0,24"/>
+        <TabControl Margin="0" Padding="0">
+            <!-- Status Tab -->
+            <TabItem Header="Status">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="16">
+                        <!-- Header -->
+                        <TextBlock Text="TeamsDeck Bridge"
+                                   FontSize="24"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource TextBrush}"
+                                   Margin="0,0,0,8"/>
+                        <TextBlock Text="Bridge between Stream Deck and Microsoft Teams"
+                                   Style="{StaticResource LabelTextStyle}"
+                                   Margin="0,0,0,24"/>
 
                 <!-- Status Card -->
                 <Border Style="{StaticResource CardStyle}">
@@ -202,19 +204,75 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Info Card -->
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="About" Style="{StaticResource HeaderTextStyle}"/>
-                        <TextBlock Text="TeamsDeck Bridge acts as a bridge between your Elgato Stream Deck and Microsoft Teams. It receives commands from the Stream Deck plugin and sends keyboard shortcuts to Teams."
-                                   TextWrapping="Wrap"
-                                   Style="{StaticResource LabelTextStyle}"/>
-                        <TextBlock Text="Version 1.0.0"
-                                   Style="{StaticResource LabelTextStyle}"
-                                   Margin="0,8,0,0"/>
+                        <!-- Info Card -->
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="About" Style="{StaticResource HeaderTextStyle}"/>
+                                <TextBlock Text="TeamsDeck Bridge acts as a bridge between your Elgato Stream Deck and Microsoft Teams. It receives commands from the Stream Deck plugin and sends keyboard shortcuts to Teams."
+                                           TextWrapping="Wrap"
+                                           Style="{StaticResource LabelTextStyle}"/>
+                                <TextBlock Text="Version 1.0.0"
+                                           Style="{StaticResource LabelTextStyle}"
+                                           Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Log Tab -->
+            <TabItem Header="Log">
+                <Grid Margin="16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Header -->
+                    <StackPanel Grid.Row="0" Margin="0,0,0,16">
+                        <TextBlock Text="Activity Log"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource TextBrush}"
+                                   Margin="0,0,0,4"/>
+                        <TextBlock Text="Real-time status messages from Stream Deck plugin"
+                                   Style="{StaticResource LabelTextStyle}"/>
+                    </StackPanel>
+
+                    <!-- Log Display -->
+                    <Border Grid.Row="1" 
+                            Background="{StaticResource CardBackgroundBrush}"
+                            BorderBrush="{StaticResource BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      x:Name="LogScrollViewer">
+                            <TextBox Text="{Binding LogMessages, Mode=OneWay}"
+                                     IsReadOnly="True"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     TextWrapping="Wrap"
+                                     FontFamily="Consolas"
+                                     FontSize="12"
+                                     Foreground="{StaticResource TextBrush}"
+                                     Padding="8"
+                                     VerticalScrollBarVisibility="Disabled"
+                                     HorizontalScrollBarVisibility="Disabled"
+                                     TextChanged="LogTextBox_TextChanged"/>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- Clear Button -->
+                    <Button Grid.Row="2"
+                            Content="Clear Log"
+                            Command="{Binding ClearLogCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            HorizontalAlignment="Right"
+                            Margin="0,8,0,0"/>
+                </Grid>
+            </TabItem>
+        </TabControl>
     </Grid>
 </Window>

@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using TeamsDeckBridge.ViewModels;
 
 namespace TeamsDeckBridge;
@@ -19,6 +21,9 @@ public partial class MainWindow : Window
 
         _viewModel = (MainViewModel)DataContext;
 
+        // Create and set the tray icon programmatically
+        CreateTrayIcon();
+        
         // Set up tray icon
         UpdateTrayIcon();
 
@@ -102,5 +107,30 @@ public partial class MainWindow : Window
         Show();
         WindowState = WindowState.Normal;
         Activate();
+    }
+
+    private void CreateTrayIcon()
+    {
+        // Create a simple icon programmatically using System.Drawing
+        const int size = 16;
+        using var bitmap = new Bitmap(size, size);
+        using var graphics = Graphics.FromImage(bitmap);
+        
+        // Draw a blue circle
+        using var brush = new SolidBrush(System.Drawing.Color.FromArgb(0, 120, 212)); // #0078D4
+        graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        graphics.FillEllipse(brush, 1, 1, size - 2, size - 2);
+        
+        // Convert to Icon
+        var hIcon = bitmap.GetHicon();
+        var icon = System.Drawing.Icon.FromHandle(hIcon);
+        
+        TrayIcon.Icon = icon;
+    }
+
+    private void LogTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        // Auto-scroll to bottom when text changes
+        LogScrollViewer.ScrollToEnd();
     }
 }

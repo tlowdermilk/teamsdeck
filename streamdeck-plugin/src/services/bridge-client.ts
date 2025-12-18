@@ -1,3 +1,5 @@
+import WebSocket from "ws";
+
 export interface TeamsState {
   muted: boolean;
   cameraOff: boolean;
@@ -119,50 +121,54 @@ export class BridgeClient {
    */
   connect(): void {
     if (this.isConnecting || this.isConnected) {
+      console.log(`[BridgeClient] Already ${this.isConnecting ? 'connecting' : 'connected'}, skipping`);
       return;
     }
 
     this.shouldReconnect = true;
     this.isConnecting = true;
+    console.log(`[BridgeClient] Attempting to connect to ${this.url}`);
 
     try {
       this.ws = new WebSocket(this.url);
 
-      this.ws.onopen = () => {
+      this.ws.on("open", () => {
         this.isConnecting = false;
         this.reconnectAttempts = 0;
         this.reconnectDelay = 1000;
-        console.log("Connected to TeamsDeck Bridge");
+        console.log("[BridgeClient] Connected to TeamsDeck Bridge");
         this.connectedListeners.forEach((l) => l());
 
         // Request initial state sync
         this.requestSync();
-      };
+      });
 
-      this.ws.onclose = () => {
+      this.ws.on("close", (code: number, reason: Buffer) => {
         this.isConnecting = false;
-        console.log("Disconnected from TeamsDeck Bridge");
+        console.log(`[BridgeClient] Disconnected from TeamsDeck Bridge (code: ${code}, reason: ${reason?.toString() || 'none'})`);
         this.disconnectedListeners.forEach((l) => l());
 
         if (this.shouldReconnect) {
           this.scheduleReconnect();
         }
-      };
+      });
 
-      this.ws.onerror = () => {
+      this.ws.on("error", (error: Error) => {
         this.isConnecting = false;
-        console.error("WebSocket error");
+        console.error("[BridgeClient] WebSocket error - is the bridge application running?", error.message);
         this.errorListeners.forEach((l) =>
           l(new Error("WebSocket connection error"))
         );
-      };
+      });
 
-      this.ws.onmessage = (event) => {
-        this.handleMessage(event.data as string);
-      };
+      this.ws.on("message", (data: WebSocket.RawData) => {
+        const message = data.toString();
+        console.log(`[BridgeClient] Received message: ${message}`);
+        this.handleMessage(message);
+      });
     } catch (error) {
       this.isConnecting = false;
-      console.error("Failed to create WebSocket:", error);
+      console.error("[BridgeClient] Failed to create WebSocket:", error);
       this.scheduleReconnect();
     }
   }
@@ -210,14 +216,17 @@ export class BridgeClient {
 
   private send(message: OutgoingMessage): void {
     if (!this.isConnected) {
-      console.warn("Cannot send message: not connected");
+      console.warn("[BridgeClient] Cannot send message: not connected");
       return;
     }
 
+    const json = JSON.stringify(message);
+    console.log(`[BridgeClient] Sending: ${json}`);
+    
     try {
-      this.ws!.send(JSON.stringify(message));
+      this.ws!.send(json);
     } catch (error) {
-      console.error("Failed to send message:", error);
+      console.error("[BridgeClient] Failed to send message:", error);
     }
   }
 

@@ -11,6 +11,7 @@
     <Version>1.0.0</Version>
     <Authors>MilkPlanet</Authors>
     <Description>Bridge between Stream Deck and Microsoft Teams</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>

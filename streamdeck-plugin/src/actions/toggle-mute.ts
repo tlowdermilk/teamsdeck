@@ -16,9 +16,11 @@ export class ToggleMuteAction extends SingletonAction {
 
   override onWillAppear(ev: WillAppearEvent<object>): void {
     const client = getBridgeClient();
+    streamDeck.logger.info("[ToggleMute] Action appeared");
 
     // Update state when it changes
     this.stateHandler = (state: TeamsState) => {
+      streamDeck.logger.debug(`[ToggleMute] State update - muted: ${state.muted}, teamsRunning: ${state.teamsRunning}`);
       ev.action.setState(state.muted ? 1 : 0);
     };
 
@@ -26,6 +28,7 @@ export class ToggleMuteAction extends SingletonAction {
 
     // Set initial state
     const currentState = client.currentState;
+    streamDeck.logger.info(`[ToggleMute] Initial state - connected: ${client.isConnected}, teamsRunning: ${currentState.teamsRunning}, muted: ${currentState.muted}`);
     ev.action.setState(currentState.muted ? 1 : 0);
   }
 
@@ -38,17 +41,23 @@ export class ToggleMuteAction extends SingletonAction {
 
   override onKeyDown(ev: KeyDownEvent<object>): void {
     const client = getBridgeClient();
+    const state = client.currentState;
+    
+    streamDeck.logger.info(`[ToggleMute] Key pressed - connected: ${client.isConnected}, teamsRunning: ${state.teamsRunning}, inMeeting: ${state.inMeeting}`);
 
     if (!client.isConnected) {
+      streamDeck.logger.warn("[ToggleMute] Not connected to bridge - showing alert");
       ev.action.showAlert();
       return;
     }
 
-    if (!client.currentState.teamsRunning) {
+    if (!state.teamsRunning) {
+      streamDeck.logger.warn("[ToggleMute] Teams not running - showing alert");
       ev.action.showAlert();
       return;
     }
 
+    streamDeck.logger.info("[ToggleMute] Sending toggleMute command to bridge");
     client.sendCommand("toggleMute");
   }
 }

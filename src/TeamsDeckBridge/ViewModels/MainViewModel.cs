@@ -1,5 +1,7 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Threading;
 using TeamsDeckBridge.Models;
@@ -26,6 +28,9 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _isInMeeting;
     private int _connectedClients;
     private bool _isServerRunning;
+    private readonly StringBuilder _logMessagesBuilder;
+    private string _logMessages = string.Empty;
+    private const int MaxLogLines = 1000;
 
     public MainViewModel()
     {
@@ -34,12 +39,16 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
         _teamsDetector = new TeamsDetector();
         _teamsDetector.SetTeamsVersion(_settings.TeamsVersion);
+        _teamsDetector.LogAction = (msg) => AddLog(msg);
 
         _teamsController = new TeamsController(_teamsDetector);
+        _teamsController.LogAction = (msg) => AddLog(msg);
+        
         _uiAutomationService = new UIAutomationService(_teamsDetector);
         _webSocketServer = new WebSocketServerService();
 
         _teamsState = new TeamsState();
+        _logMessagesBuilder = new StringBuilder();
 
         // Set up WebSocket event handlers
         _webSocketServer.CommandReceived += OnCommandReceived;
@@ -56,6 +65,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         // Initialize commands
         SaveSettingsCommand = new RelayCommand(SaveSettings);
         SyncStateCommand = new RelayCommand(SyncState);
+        ClearLogCommand = new RelayCommand(ClearLog);
     }
 
     #region Properties
@@ -139,12 +149,19 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public TeamsState CurrentState => _teamsState;
 
+    public string LogMessages
+    {
+        get => _logMessages;
+        private set => SetProperty(ref _logMessages, value);
+    }
+
     #endregion
 
     #region Commands
 
     public RelayCommand SaveSettingsCommand { get; }
     public RelayCommand SyncStateCommand { get; }
+    public RelayCommand ClearLogCommand { get; }
 
     #endregion
 
@@ -157,16 +174,24 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         try
         {
+            AddLog($"[Bridge] Starting TeamsDeck Bridge...");
+            AddLog($"[Bridge] Teams Version: {_settings.TeamsVersion}");
+            AddLog($"[Bridge] WebSocket Port: {_settings.WebSocketPort}");
+            
             Console.WriteLine($"[Bridge] Starting TeamsDeck Bridge...");
             Console.WriteLine($"[Bridge] Teams Version: {_settings.TeamsVersion}");
             _webSocketServer.Start(_settings.WebSocketPort);
             IsServerRunning = true;
             _teamsCheckTimer.Start();
             CheckTeamsStatus();
+            
+            AddLog($"[Bridge] WebSocket server started on port {_settings.WebSocketPort}");
+            AddLog($"[Bridge] Waiting for Stream Deck connections...");
             Console.WriteLine($"[Bridge] Bridge started successfully");
         }
         catch (Exception ex)
         {
+            AddLog($"[Bridge] ERROR: Failed to start - {ex.Message}");
             Console.WriteLine($"[Bridge] Failed to start: {ex.Message}");
             MessageBox.Show($"Failed to start WebSocket server: {ex.Message}", "Error",
                 MessageBoxButton.OK, MessageBoxImage.Error);
@@ -253,6 +278,10 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void OnCommandReceived(object? sender, CommandReceivedEventArgs e)
     {
+        // Log the command from Stream Deck
+        var reactionInfo = !string.IsNullOrEmpty(e.Reaction) ? $" ({e.Reaction})" : "";
+        AddLog($"[Stream Deck → Bridge] Command: {e.Action}{reactionInfo}");
+
         // Run on UI thread
         Application.Current.Dispatcher.InvokeAsync(async () =>
         {
@@ -264,6 +293,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         if (!IsTeamsRunning)
         {
+            AddLog($"[Bridge] Ignoring {action} - Teams not running");
             Console.WriteLine($"[Command] Ignoring {action} - Teams not running");
             return;
         }
@@ -273,36 +303,52 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         switch (action.ToLowerInvariant())
         {
             case "togglemute":
+                AddLog($"[Bridge → Teams] Sending toggle mute");
                 success = await _teamsController.ExecuteCommandAsync(TeamsCommand.ToggleMute);
                 if (success)
                 {
                     _teamsState.Muted = !_teamsState.Muted;
+                    AddLog($"[Bridge] Mute toggled - Now {(_teamsState.Muted ? "Muted" : "Unmuted")}");
                     Console.WriteLine($"[Command] Toggle Mute - Now {(_teamsState.Muted ? "Muted" : "Unmuted")}");
+                }
+                else
+                {
+                    AddLog($"[Bridge] ERROR: Toggle mute failed - Teams window not found or focus failed");
                 }
                 break;
 
             case "togglecamera":
+                AddLog($"[Bridge → Teams] Sending toggle camera");
                 success = await _teamsController.ExecuteCommandAsync(TeamsCommand.ToggleCamera);
                 if (success)
                 {
                     _teamsState.CameraOff = !_teamsState.CameraOff;
+                    AddLog($"[Bridge] Camera toggled - Now {(_teamsState.CameraOff ? "Off" : "On")}");
                     Console.WriteLine($"[Command] Toggle Camera - Now {(_teamsState.CameraOff ? "Off" : "On")}");
+                }
+                else
+                {
+                    AddLog($"[Bridge] ERROR: Toggle camera failed - Teams window not found or focus failed");
                 }
                 break;
 
             case "togglehand":
+                AddLog($"[Bridge → Teams] Sending toggle hand");
                 success = await _teamsController.ExecuteCommandAsync(TeamsCommand.ToggleHand);
                 if (success)
                 {
                     _teamsState.HandRaised = !_teamsState.HandRaised;
+                    AddLog($"[Bridge] Hand toggled - Now {(_teamsState.HandRaised ? "Raised" : "Lowered")}");
                     Console.WriteLine($"[Command] Toggle Hand - Now {(_teamsState.HandRaised ? "Raised" : "Lowered")}");
                 }
                 break;
 
             case "leavemeeting":
+                AddLog($"[Bridge → Teams] Sending leave meeting");
                 success = await _teamsController.ExecuteCommandAsync(TeamsCommand.LeaveMeeting);
                 if (success)
                 {
+                    AddLog($"[Bridge] Leave meeting command sent");
                     Console.WriteLine($"[Command] Leave Meeting executed");
                     // Reset states after leaving
                     _teamsState.ResetToggleStates();
@@ -312,10 +358,17 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             case "reaction":
                 if (!string.IsNullOrEmpty(reaction))
                 {
+                    AddLog($"[Bridge → Teams] Sending reaction: {reaction}");
                     success = await _uiAutomationService.SendReactionAsync(reaction);
+                    AddLog($"[Bridge] Reaction {reaction} - {(success ? "Success" : "Failed")}");
                     Console.WriteLine($"[Command] Reaction {reaction} - {(success ? "Success" : "Failed")}");
                 }
                 break;
+        }
+
+        if (!success)
+        {
+            AddLog($"[Bridge] Command {action} failed");
         }
 
         // Always broadcast state after a command
@@ -324,6 +377,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void OnSyncRequested(object? sender, EventArgs e)
     {
+        AddLog($"[Stream Deck → Bridge] Sync state requested");
         Application.Current.Dispatcher.Invoke(() =>
         {
             CheckTeamsStatus();
@@ -335,7 +389,17 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         Application.Current.Dispatcher.Invoke(() =>
         {
+            var previousCount = ConnectedClients;
             ConnectedClients = count;
+            
+            if (count > previousCount)
+            {
+                AddLog($"[Stream Deck] Client connected - Total: {count}");
+            }
+            else if (count < previousCount)
+            {
+                AddLog($"[Stream Deck] Client disconnected - Total: {count}");
+            }
 
             // Send current state to newly connected clients
             if (count > 0)
@@ -349,6 +413,35 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         Console.WriteLine($"[State] Broadcasting - Teams Running: {_teamsState.TeamsRunning}, In Meeting: {_teamsState.InMeeting}, Muted: {_teamsState.Muted}, Camera Off: {_teamsState.CameraOff}");
         _webSocketServer.BroadcastState(_teamsState);
+    }
+
+    private void AddLog(string message)
+    {
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            var timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
+            _logMessagesBuilder.AppendLine($"[{timestamp}] {message}");
+
+            // Limit log size
+            var lines = _logMessagesBuilder.ToString().Split('\n');
+            if (lines.Length > MaxLogLines)
+            {
+                _logMessagesBuilder.Clear();
+                foreach (var line in lines.Skip(lines.Length - MaxLogLines))
+                {
+                    _logMessagesBuilder.AppendLine(line);
+                }
+            }
+
+            LogMessages = _logMessagesBuilder.ToString();
+        });
+    }
+
+    private void ClearLog()
+    {
+        _logMessagesBuilder.Clear();
+        LogMessages = string.Empty;
+        AddLog($"[Bridge] Log cleared");
     }
 
     #endregion

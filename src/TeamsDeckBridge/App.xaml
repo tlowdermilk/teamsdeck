@@ -12,6 +12,8 @@
             <SolidColorBrush x:Key="ErrorBrush" Color="#D13438"/>
             <SolidColorBrush x:Key="BackgroundBrush" Color="#F3F3F3"/>
             <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FAFAFA"/>
+            <SolidColorBrush x:Key="BorderBrush" Color="#D1D1D1"/>
             <SolidColorBrush x:Key="TextBrush" Color="#323130"/>
             <SolidColorBrush x:Key="SecondaryTextBrush" Color="#605E5C"/>
 
