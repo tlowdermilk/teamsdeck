@@ -262,9 +262,25 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private void SyncState()
     {
         // Reset state to defaults and broadcast
-        _teamsState.ResetToggleStates();
+        ResetToggleStates();
         CheckTeamsStatus();
         BroadcastState();
+    }
+
+    /// <summary>
+    /// Resets the toggle states and persists them.
+    ///
+    /// <remarks>
+    /// Persisting matters: <see cref="Start"/> restores these from settings, so a
+    /// reset that only touched memory would be undone by the next launch and the
+    /// clients would show stale toggles - most visibly the camera, whose default
+    /// is "off".
+    /// </remarks>
+    /// </summary>
+    private void ResetToggleStates()
+    {
+        _teamsState.ResetToggleStates();
+        _settingsService.SaveToggleStates(_teamsState.Muted, _teamsState.CameraOff, _teamsState.HandRaised);
     }
 
     private void OnTeamsCheckTimer(object? sender, EventArgs e)
@@ -301,7 +317,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             // Reset toggle states when leaving a meeting
             if (wasInMeeting && !IsInMeeting)
             {
-                _teamsState.ResetToggleStates();
+                ResetToggleStates();
             }
 
             BroadcastState();
@@ -389,7 +405,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
                     AddLog($"[Bridge] Leave meeting command sent");
                     Console.WriteLine($"[Command] Leave Meeting executed");
                     // Reset states after leaving
-                    _teamsState.ResetToggleStates();
+                    ResetToggleStates();
                 }
                 break;
 

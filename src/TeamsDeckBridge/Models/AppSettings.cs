@@ -32,8 +32,9 @@ public class AppSettings
 
     /// <summary>
     /// Last known camera off state (persisted for bridge restarts).
+    /// Defaults to true because Teams joins meetings with the camera off.
     /// </summary>
-    public bool LastKnownCameraOff { get; set; } = false;
+    public bool LastKnownCameraOff { get; set; } = true;
 
     /// <summary>
     /// Last known hand raised state (persisted for bridge restarts).
