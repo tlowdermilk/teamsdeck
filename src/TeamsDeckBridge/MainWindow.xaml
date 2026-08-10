@@ -151,8 +151,8 @@
                             </StackPanel>
 
                             <!-- Connected Clients -->
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Stream Deck Connections" Style="{StaticResource LabelTextStyle}" VerticalAlignment="Center" Margin="0,8,0,0"/>
-                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ConnectedClients}" Style="{StaticResource ValueTextStyle}" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Connected Clients" Style="{StaticResource LabelTextStyle}" VerticalAlignment="Center" Margin="0,8,0,0"/>
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ClientSummary}" Style="{StaticResource ValueTextStyle}" VerticalAlignment="Center" Margin="0,8,0,0"/>
                         </Grid>
 
                         <!-- Sync Button -->
@@ -184,6 +184,31 @@
                         <TextBox Text="{Binding WebSocketPort, UpdateSourceTrigger=PropertyChanged}"
                                  Width="100"
                                  HorizontalAlignment="Left"/>
+
+                        <!-- Client Token -->
+                        <TextBlock Text="Client Token" Style="{StaticResource LabelTextStyle}" Margin="0,16,0,4"/>
+                        <TextBlock Text="Paste this into the Bitfocus Companion module settings."
+                                   Style="{StaticResource LabelTextStyle}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,4"/>
+                        <TextBox Text="{Binding AuthToken, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 FontFamily="Consolas"
+                                 TextWrapping="Wrap"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Copy"
+                                    Command="{Binding CopyTokenCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}"/>
+                            <Button Content="Regenerate"
+                                    Command="{Binding RegenerateTokenCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Margin="8,0,0,0"/>
+                        </StackPanel>
+
+                        <!-- Require token -->
+                        <CheckBox Content="Require token from clients"
+                                  IsChecked="{Binding RequireToken}"
+                                  Margin="0,16,0,0"/>
 
                         <!-- Auto-start -->
                         <CheckBox Content="Start with Windows"

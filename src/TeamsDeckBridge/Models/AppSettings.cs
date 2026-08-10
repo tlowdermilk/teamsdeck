@@ -45,6 +45,18 @@ public class AppSettings
     /// Timestamp when toggle states were last saved.
     /// </summary>
     public DateTime? ToggleStatesLastSaved { get; set; }
+
+    /// <summary>
+    /// Shared token that clients present in their "hello" message.
+    /// Generated automatically on first load if empty.
+    /// </summary>
+    public string AuthToken { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Whether clients must present a valid token before commands are accepted.
+    /// Defaults to false so existing clients keep working without configuration.
+    /// </summary>
+    public bool RequireToken { get; set; } = false;
 }
 
 /// <summary>

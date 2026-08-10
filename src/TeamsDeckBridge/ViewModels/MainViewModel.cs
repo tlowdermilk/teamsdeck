@@ -31,6 +31,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool _isServerRunning;
     private readonly StringBuilder _logMessagesBuilder;
     private string _logMessages = string.Empty;
+    private string _clientSummary = "None";
     private const int MaxLogLines = 1000;
 
     public MainViewModel()
@@ -47,6 +48,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         
         _uiAutomationService = new UIAutomationService(_teamsDetector);
         _webSocketServer = new WebSocketServerService();
+        _webSocketServer.LogAction = (msg) => AddLog(msg);
 
         _teamsState = new TeamsState();
         _logMessagesBuilder = new StringBuilder();
@@ -55,6 +57,7 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         _webSocketServer.CommandReceived += OnCommandReceived;
         _webSocketServer.SyncRequested += OnSyncRequested;
         _webSocketServer.ClientCountChanged += OnClientCountChanged;
+        _webSocketServer.ClientIdentified += OnClientIdentified;
 
         // Set up timer to check Teams status periodically
         _teamsCheckTimer = new DispatcherTimer
@@ -74,6 +77,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         SaveSettingsCommand = new RelayCommand(SaveSettings);
         SyncStateCommand = new RelayCommand(SyncState);
         ClearLogCommand = new RelayCommand(ClearLog);
+        CopyTokenCommand = new RelayCommand(CopyToken);
+        RegenerateTokenCommand = new RelayCommand(RegenerateToken);
     }
 
     #region Properties
@@ -155,6 +160,47 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    /// <summary>
+    /// Shared token that clients present in their "hello" message.
+    /// </summary>
+    public string AuthToken
+    {
+        get => _settings.AuthToken;
+        set
+        {
+            if (_settings.AuthToken != value)
+            {
+                _settings.AuthToken = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether clients must present a valid token before commands are accepted.
+    /// </summary>
+    public bool RequireToken
+    {
+        get => _settings.RequireToken;
+        set
+        {
+            if (_settings.RequireToken != value)
+            {
+                _settings.RequireToken = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Summary of connected clients by kind, e.g. "1 Stream Deck, 1 Companion".
+    /// </summary>
+    public string ClientSummary
+    {
+        get => _clientSummary;
+        private set => SetProperty(ref _clientSummary, value);
+    }
+
     public TeamsState CurrentState => _teamsState;
 
     public string LogMessages
@@ -170,6 +216,8 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
     public RelayCommand SaveSettingsCommand { get; }
     public RelayCommand SyncStateCommand { get; }
     public RelayCommand ClearLogCommand { get; }
+    public RelayCommand CopyTokenCommand { get; }
+    public RelayCommand RegenerateTokenCommand { get; }
 
     #endregion
 
@@ -200,14 +248,14 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             
             Console.WriteLine($"[Bridge] Starting TeamsDeck Bridge...");
             Console.WriteLine($"[Bridge] Teams Version: {_settings.TeamsVersion}");
-            _webSocketServer.Start(_settings.WebSocketPort);
+            _webSocketServer.Start(_settings.WebSocketPort, _settings.AuthToken, _settings.RequireToken);
             IsServerRunning = true;
             _teamsCheckTimer.Start();
             _stateBroadcastTimer.Start();
             CheckTeamsStatus();
             
             AddLog($"[Bridge] WebSocket server started on port {_settings.WebSocketPort}");
-            AddLog($"[Bridge] Waiting for Stream Deck connections...");
+            AddLog($"[Bridge] Waiting for Stream Deck / Companion connections...");
             Console.WriteLine($"[Bridge] Bridge started successfully");
         }
         catch (Exception ex)
@@ -257,6 +305,34 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
             MessageBox.Show($"Failed to save settings: {ex.Message}", "Error",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void CopyToken()
+    {
+        try
+        {
+            Clipboard.SetText(_settings.AuthToken);
+            AddLog($"[Bridge] Token copied to clipboard");
+        }
+        catch (Exception ex)
+        {
+            AddLog($"[Bridge] ERROR: Could not copy token - {ex.Message}");
+        }
+    }
+
+    private void RegenerateToken()
+    {
+        var result = MessageBox.Show(
+            "Generate a new token?\n\nAny connected Stream Deck plugin or Companion module using the old token will need to be updated.",
+            "Regenerate Token",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+
+        if (result != MessageBoxResult.Yes)
+            return;
+
+        AuthToken = SettingsService.GenerateAuthToken();
+        AddLog($"[Bridge] Token regenerated - save settings to apply");
     }
 
     private void SyncState()
@@ -326,9 +402,10 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void OnCommandReceived(object? sender, CommandReceivedEventArgs e)
     {
-        // Log the command from Stream Deck
+        // Log the command and which client sent it
         var reactionInfo = !string.IsNullOrEmpty(e.Reaction) ? $" ({e.Reaction})" : "";
-        AddLog($"[Stream Deck → Bridge] Command: {e.Action}{reactionInfo}");
+        var source = string.IsNullOrWhiteSpace(e.ClientName) ? "Client" : e.ClientName;
+        AddLog($"[{source} → Bridge] Command: {e.Action}{reactionInfo}");
 
         // Run on UI thread
         Application.Current.Dispatcher.InvokeAsync(async () =>
@@ -431,11 +508,20 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void OnSyncRequested(object? sender, EventArgs e)
     {
-        AddLog($"[Stream Deck → Bridge] Sync state requested");
+        AddLog($"[Client → Bridge] Sync state requested");
         Application.Current.Dispatcher.Invoke(() =>
         {
             CheckTeamsStatus();
             BroadcastState();
+        });
+    }
+
+    private void OnClientIdentified(object? sender, ClientIdentifiedEventArgs e)
+    {
+        // The client kind is only known after the handshake, so refresh the summary.
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            ClientSummary = _webSocketServer.GetClientSummary();
         });
     }
 
@@ -445,14 +531,15 @@ public class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             var previousCount = ConnectedClients;
             ConnectedClients = count;
-            
+            ClientSummary = _webSocketServer.GetClientSummary();
+
             if (count > previousCount)
             {
-                AddLog($"[Stream Deck] Client connected - Total: {count}");
+                AddLog($"[Client] Connected - Total: {count}");
             }
             else if (count < previousCount)
             {
-                AddLog($"[Stream Deck] Client disconnected - Total: {count}");
+                AddLog($"[Client] Disconnected - Total: {count}");
             }
 
             // Send current state to newly connected clients immediately

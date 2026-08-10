@@ -72,6 +72,54 @@ public class StateMessage : WebSocketMessage
 }
 
 /// <summary>
+/// Identification message sent by a client immediately after connecting.
+/// </summary>
+public class HelloMessage : WebSocketMessage
+{
+    [JsonPropertyName("type")]
+    public override string Type => "hello";
+
+    /// <summary>
+    /// Client kind, e.g. "streamdeck" or "companion".
+    /// </summary>
+    [JsonPropertyName("client")]
+    public string Client { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Human readable client name shown in the bridge UI and log.
+    /// </summary>
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    [JsonPropertyName("token")]
+    public string? Token { get; set; }
+}
+
+/// <summary>
+/// Result of a client's "hello" handshake.
+/// </summary>
+public class HelloResultMessage : WebSocketMessage
+{
+    [JsonPropertyName("type")]
+    public override string Type => "helloResult";
+
+    [JsonPropertyName("ok")]
+    public bool Ok { get; set; }
+
+    /// <summary>
+    /// Bridge version, so clients can warn about protocol mismatches.
+    /// </summary>
+    [JsonPropertyName("version")]
+    public string Version { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Reason the handshake failed. Null when <see cref="Ok"/> is true.
+    /// </summary>
+    [JsonPropertyName("error")]
+    public string? Error { get; set; }
+}
+
+/// <summary>
 /// Incoming message envelope for deserialization.
 /// </summary>
 public class IncomingMessage
@@ -84,4 +132,13 @@ public class IncomingMessage
 
     [JsonPropertyName("reaction")]
     public string? Reaction { get; set; }
+
+    [JsonPropertyName("client")]
+    public string? Client { get; set; }
+
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    [JsonPropertyName("token")]
+    public string? Token { get; set; }
 }
