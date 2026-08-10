@@ -1,0 +1,22 @@
+{
+  "name": "milkplanet-teamsdeck",
+  "version": "1.0.0",
+  "main": "dist/main.js",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "dev": "tsc --watch",
+    "icons": "node tools/generate-icons.mjs"
+  },
+  "dependencies": {
+    "@companion-module/base": "~1.14.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/ws": "^8.5.12",
+    "typescript": "^5.5.4"
+  }
+}
