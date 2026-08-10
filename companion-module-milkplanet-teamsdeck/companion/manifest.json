@@ -1,0 +1,26 @@
+{
+  "id": "milkplanet-teamsdeck",
+  "name": "milkplanet-teamsdeck",
+  "shortname": "teamsdeck",
+  "description": "Control Microsoft Teams meetings (mute, camera, raise hand, leave, reactions) through the TeamsDeck Bridge.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "repository": "",
+  "bugs": "",
+  "maintainers": [
+    {
+      "name": "Milk Planet"
+    }
+  ],
+  "legacyIds": [],
+  "runtime": {
+    "type": "node18",
+    "api": "nodejs-ipc",
+    "apiVersion": "1.14.1",
+    "entrypoint": "../dist/main.js"
+  },
+  "manufacturer": "Milk Planet",
+  "products": ["TeamsDeck"],
+  "keywords": ["teams", "microsoft", "meeting", "mute", "conferencing"],
+  "isPrerelease": false
+}

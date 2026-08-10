@@ -1,4 +1,5 @@
 using System.IO;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Win32;
 using TeamsDeckBridge.Models;
@@ -41,7 +42,11 @@ public class SettingsService
             {
                 var json = File.ReadAllText(_settingsFilePath);
                 var settings = JsonSerializer.Deserialize<AppSettings>(json, _jsonOptions);
-                return settings ?? new AppSettings();
+                if (settings != null)
+                {
+                    PersistTokenIfGenerated(settings);
+                    return settings;
+                }
             }
         }
         catch (Exception ex)
@@ -49,7 +54,53 @@ public class SettingsService
             System.Diagnostics.Debug.WriteLine($"Failed to load settings: {ex.Message}");
         }
 
-        return new AppSettings();
+        var defaults = new AppSettings();
+        PersistTokenIfGenerated(defaults);
+        return defaults;
+    }
+
+    /// <summary>
+    /// Fills in a random auth token if one has not been generated yet.
+    /// Returns true if a new token was generated.
+    /// </summary>
+    public static bool EnsureAuthToken(AppSettings settings)
+    {
+        if (!string.IsNullOrWhiteSpace(settings.AuthToken))
+            return false;
+
+        settings.AuthToken = GenerateAuthToken();
+        return true;
+    }
+
+    /// <summary>
+    /// Generates a token on first run and writes it straight back to disk, so the
+    /// token stays stable across restarts - clients are configured with it.
+    /// Only writes when a token was actually minted, so the repeated
+    /// SaveToggleStates load/save cycle never churns it.
+    /// </summary>
+    private void PersistTokenIfGenerated(AppSettings settings)
+    {
+        if (!EnsureAuthToken(settings))
+            return;
+
+        try
+        {
+            // Write the file only - deliberately not Save(), which would also apply
+            // the auto-start registry key before the user has chosen it.
+            WriteToDisk(settings);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Failed to persist generated token: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Generates a new random auth token.
+    /// </summary>
+    public static string GenerateAuthToken()
+    {
+        return Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
     }
 
     /// <summary>
@@ -59,14 +110,7 @@ public class SettingsService
     {
         try
         {
-            var directory = Path.GetDirectoryName(_settingsFilePath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            var json = JsonSerializer.Serialize(settings, _jsonOptions);
-            File.WriteAllText(_settingsFilePath, json);
+            WriteToDisk(settings);
 
             // Update auto-start registry
             SetAutoStart(settings.AutoStartWithWindows);
@@ -76,6 +120,21 @@ public class SettingsService
             System.Diagnostics.Debug.WriteLine($"Failed to save settings: {ex.Message}");
             throw;
         }
+    }
+
+    /// <summary>
+    /// Serializes settings to the settings file, creating the folder if needed.
+    /// </summary>
+    private void WriteToDisk(AppSettings settings)
+    {
+        var directory = Path.GetDirectoryName(_settingsFilePath);
+        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        var json = JsonSerializer.Serialize(settings, _jsonOptions);
+        File.WriteAllText(_settingsFilePath, json);
     }
 
     /// <summary>
